@@ -8,9 +8,11 @@ x-postgres-image: &postgres-image
 x-redis-image: &redis-image
   image: redis:6-alpine
 x-backend-image: &backend-image
-  image: getlago/api:v1.32.4
+  # image: getlago/api:v1.32.4
+  image: lago-api
 x-frontend-image: &frontend-image
-  image: getlago/front:v1.32.4
+  # image: getlago/front:v1.32.4
+  image: lago-front
 
 x-lago-api-url: &lago-api-url
   "LAGO_API_URL": ${LAGO_API_URL:-http://localhost:3000}
@@ -98,6 +100,16 @@ services:
     ports:
       - ${POSTGRES_PORT:-5432}:${POSTGRES_PORT:-5432}
 
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin_password}
+    ports:
+      - "8999:80" # Map host port 80 to container port 80 (pgAdmin's default)
+    depends_on:
+      - db
+
   redis:
     <<: *redis-image
     container_name: lago-redis
@@ -116,6 +128,8 @@ services:
   migrate:
     <<: *backend-image
     container_name: lago-migrate
+    build:
+      context: ./api
     depends_on:
       db:
         condition: service_healthy
@@ -154,6 +168,8 @@ services:
   front:
     <<: *frontend-image
     container_name: lago-front
+    build:
+      context: ./front
     restart: unless-stopped
     # Use this command if you want to use SSL with Let's Encrypt
     # command: "/bin/sh -c 'while :; do sleep 6h & wait $${!}; nginx -s reload; done & nginx -g \"daemon off;\"'"
